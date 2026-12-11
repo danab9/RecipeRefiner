@@ -3,6 +3,7 @@ from django.contrib.auth.models import User
 from django.utils import timezone
 from datetime import timedelta
 import json
+from bs4 import BeautifulSoup
 
 from unittest.mock import patch
 
@@ -11,7 +12,7 @@ from .models import RecipeHistory
 from .services.history_service import save_to_history
 from .services.recipe_processor import RecipeExtractionError
 from .services.schemas import Recipe
-
+from .services.html_reducer import find_recipe_jsonld, strip_to_text, reduce
 
 class RegisterUserTestCase(TestCase):
     def setUp(self):
@@ -480,3 +481,114 @@ class RecipeSchemaTests(TestCase):
         self.assertIsInstance(recipe.ingredients, list)
         self.assertEqual(recipe.ingredients, ['a','b'])
         self.assertEqual(recipe.instructions, 'y')
+
+class HtmlReducerTests(TestCase):
+    def test_find_recipe_jsonld_graph_wrapped_object(self):
+        html = """
+        <html><head>
+            <script type="application/ld+json">
+                {
+                    "@graph": [
+                        { "@type": "Recipe", "name": "Test Recipe" }
+                    ]
+                }
+            </script>
+        </head></html>
+        """
+        soup = BeautifulSoup(html, "html.parser")
+        recipe = find_recipe_jsonld(soup)
+
+        self.assertIsNotNone(recipe)
+        self.assertEqual(recipe["name"], "Test Recipe")
+    
+    def test_find_recipe_jsonld_standalone_object(self):
+        html = """
+        <html><head>
+            <script type="application/ld+json">
+                {"@type": "Recipe", "name": "Test Recipe"}
+            </script>
+        </head></html>
+        """
+        soup = BeautifulSoup(html, "html.parser")
+        recipe = find_recipe_jsonld(soup)
+
+        self.assertIsNotNone(recipe)
+        self.assertEqual(recipe["name"], "Test Recipe")
+
+    def test_find_recipe_jsonld_no_recipe_type_present(self):
+        html = """
+        <html><head>
+            <script type="application/ld+json">
+                {"@type": "Article"}
+            </script>
+        </head></html>
+        """
+        soup = BeautifulSoup(html, "html.parser")
+        recipe = find_recipe_jsonld(soup)
+
+        self.assertIsNone(recipe)
+
+    def test_find_recipe_jsonld_wrong_script_type(self):
+        html = """
+        <html><head>
+            <script>
+                {"@type": "Recipe", "name": "Test Recipe"}
+            </script>
+        </head></html>
+        """
+        soup = BeautifulSoup(html, "html.parser")
+        recipe = find_recipe_jsonld(soup)
+
+        self.assertIsNone(recipe)
+
+    def test_strip_to_text_removes_script_and_style(self):
+        html = """
+        <html>
+        <head>
+            <style>
+                body { color: red; }
+            </style>
+        </head>
+        <body>
+            <script>
+                console.log("this should not appear");
+            </script>
+            <p>This is the real recipe text.</p>
+        </body>
+        </html>
+        """
+        soup = BeautifulSoup(html, "html.parser")
+        result = strip_to_text(soup)
+
+        self.assertIn("This is the real recipe text.", result)
+        self.assertNotIn("console.log", result)
+        self.assertNotIn("color: red", result)
+
+    def test_reduce_returns_jsonld_when_present(self):
+        html = """
+        <html><head>
+            <script type="application/ld+json">
+                {"@type": "Recipe", "name": "Test Recipe"}
+            </script>
+        </head></html>
+        """
+        result = reduce(html)
+
+        self.assertIn("Test Recipe", result)
+
+    def test_reduce_falls_back_to_stripped_text_when_absent(self):
+        html = """
+        <html>
+        <body>
+            <script>
+                console.log("this should not appear");
+            </script>
+            <p>Test Recipe</p>
+        </body>
+        </html>
+        """
+
+        result = reduce(html)
+
+        self.assertIn("Test Recipe", result)
+        self.assertNotIn("console.log", result)
