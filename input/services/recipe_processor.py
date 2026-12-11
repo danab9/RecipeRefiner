@@ -1,8 +1,8 @@
-from typing import Dict # for compatibility with python<3.9
 from recipe_scrapers import scrape_me # , scrape_html - more advanced
 from recipe_scrapers import AbstractScraper
 from recipe_scrapers._exceptions import WebsiteNotImplementedError
 from recipe_scrapers._exceptions import RecipeScrapersExceptions
+from .schemas import Recipe
 
 
 class RecipeExtractionError(Exception):
@@ -49,28 +49,24 @@ def get_instructions(scraper: AbstractScraper) -> str:
     """
     return scraper.instructions()
 
-def scrape_recipe(url: str) -> dict:
+def scrape_recipe(url: str) -> Recipe:
     """Scrape a recipe from a given URL and return its main components.
 
     Args:
         url (str): The URL of the recipe page. Assuming valid URL
 
     Returns:
-        dict[str, str | list]: A dictionary containing 'title', 'ingredients', and 'instructions'.
+       Recipe
 
     Raises:
         RecipeExtractionError: If the site is unsupported or the recipe can't be extracted.
     """
-    recipe_dict = {
-        "title":'',
-        "ingredients": [],
-        "instructions": ''
-        }
+
     try:
         scraper = scrape_me(url)
-        recipe_dict["title"] = get_title(scraper)
-        recipe_dict["ingredients"] = get_ingredients(scraper, as_str=False) # list of ingredients
-        recipe_dict["instructions"] = get_instructions(scraper)
+        title = get_title(scraper)
+        ingredients = get_ingredients(scraper, as_str=False) # list of ingredients
+        instructions = get_instructions(scraper)
     except WebsiteNotImplementedError as e:
         # website not supported
         raise RecipeExtractionError("This site isn't supported yet.") from e
@@ -78,7 +74,13 @@ def scrape_recipe(url: str) -> dict:
         # general failure while scraping
         raise RecipeExtractionError("Couldn't extract a recipe from this page.") from e
 
-    return recipe_dict
+    recipe = Recipe(
+        title=title,
+        ingredients=ingredients,
+        instructions=instructions
+    )
+    
+    return recipe
     
 
 

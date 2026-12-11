@@ -5,6 +5,7 @@ from django.views.decorators.csrf import csrf_exempt
 from django.core.validators import URLValidator
 from django.core.exceptions import ValidationError, ObjectDoesNotExist
 from django.utils import timezone
+from dataclasses import asdict
 
 # auth
 from django.contrib.auth.models import User
@@ -23,6 +24,7 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
+
 
 
 @api_view(["POST"])
@@ -155,7 +157,7 @@ def get_url(request):
 
     try:
         # process recipe for everyone
-        data = scrape_recipe(url_string)
+        data = asdict(scrape_recipe(url_string)) # convert Recipe type to dict
     except RecipeExtractionError as e:
         return Response(
             {"error": str(e)}, status=status.HTTP_422_UNPROCESSABLE_ENTITY
