@@ -9,12 +9,6 @@ One-paragraph (3–5 sentences) summarizing the change and intent.
 - `{{FILE_COUNT}}` files changed (list major files below):
 - {{MAJOR_FILES}}
 
-### Commits
-
-```
-{{COMMITS}}
-```
-
 ### Areas touched
 
 - Frontend: ...
