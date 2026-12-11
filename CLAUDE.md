@@ -121,7 +121,7 @@ here rather than expanding this file.
 
 Backend vars read in `reciperefiner/settings.py`: `SECRET_KEY`, `DEBUG`, `DJANGO_ALLOWED_HOSTS`, `DATABASE_URL` (Neon Postgres; omit for SQLite), `ALLOWED_ORIGINS`, `CORS_ALLOW_CREDENTIALS`, `CSRF_TRUSTED_ORIGINS`. Frontend: `VITE_API_URL` (`frontend/.env.development`); unset → `/api`. There is no `.env.example`. Never hardcode secrets.
 
-Two-stage Dockerfile: node builds the SPA, python runtime copies `dist/` in and runs `collectstatic`. Container start runs `manage.py migrate` then gunicorn. Deploys are Render-driven: `develop` auto-deploys to dev, `main` to prod.
+Two-stage Dockerfile: node builds the SPA, python runtime copies `dist/` in and runs `collectstatic`. Container start runs `manage.py migrate` then gunicorn. Deploys are Render-driven: `main` auto-deploys to prod. The `develop` branch and its dev auto-deploy were retired 2026-12-08 — workflow is now feature branch → PR into `main` directly; see `.claude/rules/git-workflow.md`.
 
 Render's free plan puts a service to sleep after 15 minutes without traffic. To keep prod awake, a
 [cron-job.org](https://cron-job.org) job pings https://reciperefiner.onrender.com/ every 10 minutes.
