@@ -47,6 +47,8 @@ npm run dev
 
 ### Checklist
 
+<!-- Drop any line below that doesn't apply to this PR — an unchecked box should mean
+     "still needs doing," never "not relevant here." -->
 - [ ] Tests added/updated
 - [ ] Docs updated
 - [ ] Migration applied and rollback considered
