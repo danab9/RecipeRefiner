@@ -30,19 +30,15 @@ Migrations:
 How to test locally:
 
 ```bash
-# repo root
+# repo root — Docker Compose only, no host venv
 git fetch origin
 git checkout <branch>
-# frontend
+docker compose up -d --force-recreate
+docker compose exec -e DATABASE_URL=sqlite:///db.sqlite3 web python manage.py test
+# frontend (separate terminal)
 cd frontend
 npm install
 npm run dev
-# backend
-python -m venv .venv
-.\.venv\Scripts\activate
-pip install -r requirements.txt
-python manage.py migrate
-python manage.py runserver
 ```
 
 Notes / Risks:
