@@ -29,9 +29,9 @@ paste output.
      what changed and why.
    - **File summary** — a bulleted list, one line per major file or grouped area
      (frontend / backend / migrations / tests / docs).
-   - **Commits** — the `git log --oneline` output verbatim in a code block.
    - **PR Body** — fill in the template below with detected files/commits and
-     sensible defaults.
+     sensible defaults. The PR's commit list is already visible natively on
+     GitHub's "Commits" tab — don't duplicate it into the body.
 
 ## Constraints
 
@@ -47,43 +47,49 @@ paste output.
 ```
 Title: [Short summary — 5–8 words]
 
-Summary:
+### Summary
+
 One-paragraph (3–5 sentences) summarizing the change and intent.
 
-Files changed:
+### Files changed
+
 - {{FILE_COUNT}} files changed (major files below):
 - {{MAJOR_FILES}}
 
-Commits:
-```
-{{COMMITS}}
-```
+### Areas touched
 
-Areas touched:
 - Frontend: ...
 - Backend: ...
 - DB/migrations: ...
 - Tests: ...
 - Docs: ...
 
-Migrations:
+### Migrations
+
 - {{MIGRATION_FILES_OR_NONE}}
 
-How to test locally:
+### How to test locally
+
 ```bash
+# repo root — Docker Compose only, no host venv
 git fetch origin
 git checkout <branch>
-cd frontend && npm install && npm run dev
-python -m venv .venv && .\.venv\Scripts\activate
-pip install -r requirements.txt
-python manage.py migrate
-python manage.py runserver
+docker compose up -d --force-recreate
+docker compose exec -e DATABASE_URL=sqlite:///db.sqlite3 web python manage.py test
+# frontend (separate terminal)
+cd frontend
+npm install
+npm run dev
 ```
 
-Notes / Risks:
+### Notes / Risks
+
 - ...
 
-Checklist:
+### Checklist
+
+<!-- Drop any line below that doesn't apply to this PR — an unchecked box should mean
+     "still needs doing," never "not relevant here." -->
 - [ ] Tests added/updated
 - [ ] Docs updated
 - [ ] Migration applied and rollback considered
