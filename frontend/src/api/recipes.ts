@@ -18,10 +18,15 @@ export async function deleteRecipe(id: number): Promise<void> {
   await api.delete(`/delete/${id}`);
 }
 
-/** Overwrite a saved recipe's title, ingredients, and instructions. */
-export async function updateRecipe(recipe: Recipe): Promise<Recipe> {
+/**
+ * Overwrite a saved recipe's title, ingredients, and instructions. The backend
+ * echoes only the edited fields, so the result has no `url`.
+ */
+export async function updateRecipe(
+  recipe: Recipe,
+): Promise<Omit<Recipe, "url">> {
   const { id, title, ingredients, instructions } = recipe;
-  const { data } = await api.put<{ recipe: Recipe }>(`/update/${id}`, {
+  const { data } = await api.put<{ recipe: Omit<Recipe, "url"> }>(`/update/${id}`, {
     title,
     ingredients,
     instructions,

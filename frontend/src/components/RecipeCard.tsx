@@ -1,16 +1,21 @@
 import { useState } from "react";
 import {
+  Check,
   ChefHat,
   ChevronDown,
+  Copy,
   FileText,
   ListChecks,
   Pencil,
+  Share2,
   Trash2,
 } from "lucide-react";
 import IngredientList from "@/components/IngredientList";
 import Modal from "@/components/Modal";
 import RecipeCardEditor from "@/components/RecipeCardEditor";
+import ShareRecipeModal from "@/components/ShareRecipeModal";
 import Button from "@/components/ui/Button";
+import { useCopyToClipboard } from "@/hooks/useCopyToClipboard";
 import { useDeleteRecipe } from "@/hooks/useDeleteRecipe";
 import { useMe } from "@/hooks/useMe";
 import { useUpdateRecipe } from "@/hooks/useUpdateRecipe";
@@ -26,6 +31,8 @@ type RecipeCardProps = {
 /**
  * Displays a refined recipe. The 'result' variant (fresh scrape) is always
  * expanded; the 'history' variant starts collapsed and adds a delete action.
+ * Both offer Copy (ingredients, one per line) and Share (a link that refines
+ * the source page again).
  * Signed-in users with a saved recipe can switch the card into inline edit mode
  * (rendered by RecipeCardEditor).
  */
@@ -37,6 +44,8 @@ export default function RecipeCard({
   const [expanded, setExpanded] = useState(!isHistory);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
+  const copyIngredients = useCopyToClipboard();
   const deleteRecipe = useDeleteRecipe();
   const updateRecipe = useUpdateRecipe();
   // Edit is gated on auth plus a real backend id — an unsaved scrape has none.
@@ -80,7 +89,7 @@ export default function RecipeCard({
       ) : (
         <>
           <div
-            className="flex cursor-pointer items-center gap-3 p-4 sm:p-6"
+            className="flex cursor-pointer flex-wrap items-center gap-3 p-4 sm:p-6"
             onClick={() => setExpanded((previous) => !previous)}
           >
             <ChefHat
@@ -88,9 +97,47 @@ export default function RecipeCard({
               className="shrink-0 text-accent"
               aria-hidden="true"
             />
-            <h2 className="flex-1 text-xl font-semibold text-content sm:text-2xl">
+            <h2 className="min-w-0 flex-1 text-xl font-semibold wrap-break-word text-content sm:text-2xl">
               {recipe.title}
             </h2>
+            {(!isHistory || expanded) && (
+              <>
+                {/* stopPropagation: the header row toggles expand on click. */}
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabled={recipe.ingredients.length === 0}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    copyIngredients.copy(recipe.ingredients.join("\n"));
+                  }}
+                >
+                  {copyIngredients.status === "copied" ? (
+                    <Check size={16} aria-hidden="true" />
+                  ) : (
+                    <Copy size={16} aria-hidden="true" />
+                  )}
+                  <span aria-live="polite">
+                    {copyIngredients.status === "copied"
+                      ? "Copied"
+                      : copyIngredients.status === "error"
+                        ? "Copy failed"
+                        : "Copy"}
+                  </span>
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    setShareOpen(true);
+                  }}
+                >
+                  <Share2 size={16} aria-hidden="true" />
+                  Share
+                </Button>
+              </>
+            )}
             {canEdit && (!isHistory || expanded) && (
               <Button
                 variant="ghost"
@@ -161,6 +208,12 @@ export default function RecipeCard({
           )}
         </>
       )}
+
+      <ShareRecipeModal
+        recipe={recipe}
+        open={shareOpen}
+        onClose={() => setShareOpen(false)}
+      />
 
       {isHistory && (
         <Modal

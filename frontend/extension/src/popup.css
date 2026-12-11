@@ -51,8 +51,9 @@ html {
 }
 
 /* Trim the vertical space above/below the recipe title (keep its horizontal
-   padding). The title row is the only element with a direct <h2> child. */
-.recipe-popup div:has(> h2) {
+   padding). The title row is the only card element with a direct <h2> child;
+   modal panels also have one, so they are excluded. */
+.recipe-popup div:has(> h2):not([role="dialog"]) {
   padding-top: 0.5rem;
   padding-bottom: 0.5rem;
 }

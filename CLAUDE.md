@@ -101,7 +101,7 @@ truth for the contract** — `frontend/CLAUDE.md` links here rather than restati
 | GET | `/api/history/` | required | → `{recipes: Recipe[]}`, newest first, max 20 |
 | DELETE | `/api/delete/<recipe_id>` | required | → `{message}`, 204; scoped to `request.user` |
 
-`Recipe` is `{id, title, ingredients: string[], instructions}` — typed once in `frontend/src/types/`.
+`Recipe` is `{id, title, ingredients: string[], instructions, url}` (`url` is the source page; `POST /api/` and `GET /api/history/` both return it) — typed once in `frontend/src/types/`.
 
 ## Working in the backend
 

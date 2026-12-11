@@ -47,6 +47,7 @@ export default function RecipeCardEditor({
     ingredients: [...recipe.ingredients],
     instructions: recipe.instructions,
     id: recipe.id,
+    url: recipe.url,
   });
 
   function setTitle(title: string) {

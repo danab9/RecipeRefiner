@@ -6,14 +6,11 @@ import Alert from "@/components/ui/Alert";
 import Button from "@/components/ui/Button";
 import Spinner from "@/components/ui/Spinner";
 import { useScrapeRecipe } from "@/hooks/useScrapeRecipe";
+import { buildShareLink } from "@/lib/shareLink";
 import { getActiveTabUrl } from "./getActiveTabUrl";
 import { isApprovedSite } from "./isApprovedSite";
 
 const FALLBACK_ERROR_MESSAGE = "Couldn’t refine this page. Please try again.";
-
-// The full-site origin, derived from the extension's API base (…/api → root) so
-// there is a single source of truth for the host (see frontend/.env.extension).
-const SITE_URL = import.meta.env.VITE_API_URL.replace(/\/api\/?$/, "");
 
 /**
  * The extension popup. It reads the active tab's URL, tells the user whether
@@ -49,9 +46,7 @@ export default function RecipePopup() {
   // permission — only reading tab properties requires activeTab/tabs.
   function handleOpenInNewPage() {
     if (tabUrl) {
-      chrome.tabs.create({
-        url: `${SITE_URL}/?url=${encodeURIComponent(tabUrl)}`,
-      });
+      chrome.tabs.create({ url: buildShareLink(tabUrl) });
     }
   }
 

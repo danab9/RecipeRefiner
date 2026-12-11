@@ -4,6 +4,8 @@ export type Recipe = {
   title: string;
   ingredients: string[];
   instructions: string;
+  /** The source page the recipe was scraped from. */
+  url: string;
 };
 
 /** The current authenticated user, from `GET /api/me/`. */

@@ -30,6 +30,7 @@ const recipe: Recipe = {
   title: "Test Recipe",
   ingredients: ["1 egg"],
   instructions: "Cook it well.",
+  url: "https://example.com/recipe",
 };
 
 describe("RecipeCard", () => {
@@ -145,5 +146,71 @@ describe("RecipeCard", () => {
 
     expect(screen.queryByLabelText("Recipe title")).not.toBeInTheDocument();
     expect(screen.queryByText("Ingredients")).not.toBeInTheDocument();
+  });
+
+  it("copies the ingredients one per line and confirms", async () => {
+    const user = userEvent.setup();
+    const writeText = vi.spyOn(navigator.clipboard, "writeText");
+    renderWithProviders(
+      <RecipeCard
+        recipe={{ ...recipe, ingredients: ["1 egg", "2 cups flour"] }}
+        variant="result"
+      />,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Copy" }));
+
+    expect(writeText).toHaveBeenCalledWith("1 egg\n2 cups flour");
+    expect(
+      await screen.findByRole("button", { name: "Copied" }),
+    ).toBeInTheDocument();
+  });
+
+  it("tells the user when copying fails", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(navigator.clipboard, "writeText").mockRejectedValue(
+      new Error("denied"),
+    );
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    renderWithProviders(<RecipeCard recipe={recipe} variant="result" />);
+
+    await user.click(screen.getByRole("button", { name: "Copy" }));
+
+    expect(
+      await screen.findByRole("button", { name: "Copy failed" }),
+    ).toBeInTheDocument();
+  });
+
+  it("disables Copy when there are no ingredients", () => {
+    renderWithProviders(
+      <RecipeCard recipe={{ ...recipe, ingredients: [] }} variant="result" />,
+    );
+
+    expect(screen.getByRole("button", { name: "Copy" })).toBeDisabled();
+  });
+
+  it("hides Copy and Share on a collapsed history card", () => {
+    renderWithProviders(<RecipeCard recipe={recipe} variant="history" />);
+
+    expect(
+      screen.queryByRole("button", { name: "Copy" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Share" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("opens the share modal without collapsing a history card", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<RecipeCard recipe={recipe} variant="history" />);
+
+    await user.click(screen.getByRole("button", { name: "Expand recipe" }));
+    await user.click(screen.getByRole("button", { name: "Copy" }));
+    await user.click(screen.getByRole("button", { name: "Share" }));
+
+    expect(
+      screen.getByRole("dialog", { name: "Share recipe" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Ingredients")).toBeInTheDocument();
   });
 });

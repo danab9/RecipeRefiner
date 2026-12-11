@@ -25,7 +25,7 @@ const mockedUseHistory = vi.mocked(useHistory);
 const mockedUseLogout = vi.mocked(useLogout);
 
 function makeRecipe(id: number): Recipe {
-  return { id, title: `Recipe ${id}`, ingredients: [], instructions: "" };
+  return { id, title: `Recipe ${id}`, ingredients: [], instructions: "", url: "" };
 }
 
 describe("MainNav", () => {

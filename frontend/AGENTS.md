@@ -46,10 +46,11 @@ fetch recipes.
 | `src/routes/` | Route-level pages: `Home`, `History`, `Login`, `Privacy` |
 | `src/lib/axios.ts` | **The** axios instance — `withCredentials` + `X-CSRFToken` interceptor |
 | `src/lib/queryClient.ts` | `QueryClient` configuration |
+| `src/lib/shareLink.ts` | `buildShareLink` — the `/?url=` share link; works in the web app and the extension popup |
 | `src/api/` | Typed API functions, one per endpoint — the only place axios is called |
-| `src/hooks/` | TanStack Query hooks wrapping `api/` (`useMe`, `useHistory`, `useScrapeRecipe`, …) |
+| `src/hooks/` | TanStack Query hooks wrapping `api/` (`useMe`, `useHistory`, `useScrapeRecipe`, …), plus `useCopyToClipboard` (clipboard write + copied/failed status) |
 | `src/stores/` | Zustand stores — **client/UI state only** |
-| `src/components/` | `MainNav`, `Footer`, `RecipeCard`, `LoginForm`, `SignUpForm`, … |
+| `src/components/` | `MainNav`, `Footer`, `RecipeCard` (Copy / Share in the title row), `ShareRecipeModal`, `LoginForm`, `SignUpForm`, … |
 | `src/schemas/` | Zod schemas for form/payload validation (`z.infer` the types from these) |
 | `src/types/` | Shared TypeScript types (`Recipe`, `LoginPayload`, `RegisterPayload`) |
 | `src/test/` | Vitest setup (`setupTests.ts`) + shared RTL render helpers |

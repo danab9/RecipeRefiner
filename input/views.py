@@ -165,8 +165,9 @@ def get_url(request):
     if request.user.is_authenticated:
         save_to_history(request.user, url_string, data)
 
-    # return processed recipe for all users
-    return Response({"recipe": data}, status=status.HTTP_200_OK)
+    # return processed recipe for all users; the source url lets the client
+    # build a share link without tracking what it submitted
+    return Response({"recipe": {**data, "url": url_string}}, status=status.HTTP_200_OK)
 
 
 @api_view(["GET"])

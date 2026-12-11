@@ -105,7 +105,7 @@ followed for any new call:
 [`../CLAUDE.md`](../CLAUDE.md) under "API" — read it there rather than restating it here, so there is
 a single table to update when the API changes.
 
-The `Recipe` type (`{ id, title, ingredients: string[], instructions: string }`) is defined once in
+The `Recipe` type (`{ id, title, ingredients: string[], instructions: string, url: string }`, where `url` is the source page) is defined once in
 `src/types/`; reuse it, don't redefine it.
 
 ## Developer Workflows

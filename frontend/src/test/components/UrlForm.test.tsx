@@ -18,6 +18,7 @@ const recipe: Recipe = {
   title: "Test Recipe",
   ingredients: ["1 egg"],
   instructions: "Cook it.",
+  url: "https://example.com/recipe",
 };
 
 describe("UrlForm", () => {

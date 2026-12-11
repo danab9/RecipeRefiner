@@ -6,7 +6,7 @@ import type { Recipe } from "@/types/recipe";
 /** Save edits to a recipe, then refresh history from the server. */
 export function useUpdateRecipe() {
   const queryClient = useQueryClient();
-  return useMutation<Recipe, Error, Recipe>({
+  return useMutation<Omit<Recipe, "url">, Error, Recipe>({
     mutationFn: updateRecipe,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.history });

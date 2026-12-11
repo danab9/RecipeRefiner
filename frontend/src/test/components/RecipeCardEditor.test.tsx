@@ -9,6 +9,7 @@ const recipe: Recipe = {
   title: "Test Recipe",
   ingredients: ["1 egg", "2 cups flour"],
   instructions: "Cook it well.",
+  url: "https://example.com/recipe",
 };
 
 function renderEditor(
@@ -80,6 +81,7 @@ describe("RecipeCardEditor", () => {
       title: "New Title",
       ingredients: ["1 egg", "2 cups flour"],
       instructions: "Cook it well.",
+      url: "https://example.com/recipe",
     });
   });
 

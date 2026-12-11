@@ -469,3 +469,22 @@ class GetUrlExtractionFailureTests(TestCase):
         self.assertEqual(response.status_code, 422)
         # Check the recipe doens't exist in the database
         self.assertEqual(RecipeHistory.objects.filter(user=self.user).count(), 0)
+
+
+class GetUrlSuccessTests(TestCase):
+    @patch("input.views.scrape_recipe")
+    def test_response_includes_source_url(self, mock_scrape):
+        mock_scrape.return_value = {
+            "title": "Soup",
+            "ingredients": ["water", "salt"],
+            "instructions": "Boil.",
+        }
+
+        response = self.client.post(
+            "/api/",
+            data=json.dumps({"url": "http://example.com/recipe"}),
+            content_type="application/json",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["recipe"]["url"], "http://example.com/recipe")
