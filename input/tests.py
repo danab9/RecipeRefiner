@@ -10,6 +10,8 @@ from unittest.mock import patch
 from .models import RecipeHistory
 from .services.history_service import save_to_history
 from .services.recipe_processor import RecipeExtractionError
+from .services.schemas import Recipe
+
 
 class RegisterUserTestCase(TestCase):
     def setUp(self):
@@ -469,3 +471,12 @@ class GetUrlExtractionFailureTests(TestCase):
         self.assertEqual(response.status_code, 422)
         # Check the recipe doens't exist in the database
         self.assertEqual(RecipeHistory.objects.filter(user=self.user).count(), 0)
+
+class RecipeSchemaTests(TestCase):
+    def test_fields_are_set_correctly(self):
+        recipe = Recipe(title='x', ingredients=['a','b'], instructions='y')
+
+        self.assertEqual(recipe.title,'x')
+        self.assertIsInstance(recipe.ingredients, list)
+        self.assertEqual(recipe.ingredients, ['a','b'])
+        self.assertEqual(recipe.instructions, 'y')
