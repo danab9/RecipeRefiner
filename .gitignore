@@ -12,6 +12,7 @@ db.sqlite3
 *.sw?
 api_key.txt
 test_parser.py
+scratch.py
 .env
 input/__pycache__/*
 HANDOVER.md
