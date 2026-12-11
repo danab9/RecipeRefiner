@@ -1,21 +1,21 @@
 Title: [Short summary — 5–8 words]
 
-Summary:
+### Summary
 
 One-paragraph (3–5 sentences) summarizing the change and intent.
 
-Files changed:
+### Files changed
 
 - `{{FILE_COUNT}}` files changed (list major files below):
 - {{MAJOR_FILES}}
 
-Commits:
+### Commits
 
 ```
 {{COMMITS}}
 ```
 
-Areas touched:
+### Areas touched
 
 - Frontend: ...
 - Backend: ...
@@ -23,11 +23,11 @@ Areas touched:
 - Tests: ...
 - Docs: ...
 
-Migrations:
+### Migrations
 
 - {{MIGRATION_FILES_OR_NONE}}
 
-How to test locally:
+### How to test locally
 
 ```bash
 # repo root — Docker Compose only, no host venv
@@ -41,11 +41,11 @@ npm install
 npm run dev
 ```
 
-Notes / Risks:
+### Notes / Risks
 
 - ...
 
-Checklist:
+### Checklist
 
 - [ ] Tests added/updated
 - [ ] Docs updated
