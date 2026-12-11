@@ -21,7 +21,7 @@ def find_recipe_jsonld(soup: BeautifulSoup) -> dict | None:
             # it's @graph wrapped, extract recipe from inner list
             candidates = data["@graph"]
         else:
-            # onen object
+            #  object
             candidates = [data]
 
         for item in candidates:
@@ -51,7 +51,7 @@ def strip_to_text(soup: BeautifulSoup) -> str:
 def reduce(html: str) -> str:
     """
     Reduce raw html page into shrunk text, 
-    in order to save tokesn when feeding LLMs downstream.
+    in order to save tokens when feeding LLMs downstream.
 
     Args:
         html (str): Raw html
