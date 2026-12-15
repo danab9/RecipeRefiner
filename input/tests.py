@@ -1,17 +1,20 @@
+import os
 from django.test import TestCase, Client
 from django.contrib.auth.models import User
 from django.utils import timezone
 from datetime import timedelta
 import json
+from bs4 import BeautifulSoup
 
-from unittest.mock import patch
+from unittest.mock import patch, MagicMock
 
 # RecipeHistory tests
 from .models import RecipeHistory
 from .services.history_service import save_to_history
 from .services.recipe_processor import RecipeExtractionError
 from .services.schemas import Recipe
-
+from .services.html_reducer import find_recipe_jsonld, strip_to_text, reduce
+from .services.llm_extractor import *
 
 class RegisterUserTestCase(TestCase):
     def setUp(self):
@@ -480,3 +483,176 @@ class RecipeSchemaTests(TestCase):
         self.assertIsInstance(recipe.ingredients, list)
         self.assertEqual(recipe.ingredients, ['a','b'])
         self.assertEqual(recipe.instructions, 'y')
+
+class HtmlReducerTests(TestCase):
+    def test_find_recipe_jsonld_graph_wrapped_object(self):
+        html = """
+        <html><head>
+            <script type="application/ld+json">
+                {
+                    "@graph": [
+                        { "@type": "Recipe", "name": "Test Recipe" }
+                    ]
+                }
+            </script>
+        </head></html>
+        """
+        soup = BeautifulSoup(html, "html.parser")
+        recipe = find_recipe_jsonld(soup)
+
+        self.assertIsNotNone(recipe)
+        self.assertEqual(recipe["name"], "Test Recipe")
+    
+    def test_find_recipe_jsonld_standalone_object(self):
+        html = """
+        <html><head>
+            <script type="application/ld+json">
+                {"@type": "Recipe", "name": "Test Recipe"}
+            </script>
+        </head></html>
+        """
+        soup = BeautifulSoup(html, "html.parser")
+        recipe = find_recipe_jsonld(soup)
+
+        self.assertIsNotNone(recipe)
+        self.assertEqual(recipe["name"], "Test Recipe")
+
+    def test_find_recipe_jsonld_no_recipe_type_present(self):
+        html = """
+        <html><head>
+            <script type="application/ld+json">
+                {"@type": "Article"}
+            </script>
+        </head></html>
+        """
+        soup = BeautifulSoup(html, "html.parser")
+        recipe = find_recipe_jsonld(soup)
+
+        self.assertIsNone(recipe)
+
+    def test_find_recipe_jsonld_wrong_script_type(self):
+        html = """
+        <html><head>
+            <script>
+                {"@type": "Recipe", "name": "Test Recipe"}
+            </script>
+        </head></html>
+        """
+        soup = BeautifulSoup(html, "html.parser")
+        recipe = find_recipe_jsonld(soup)
+
+        self.assertIsNone(recipe)
+
+    def test_strip_to_text_removes_script_and_style(self):
+        html = """
+        <html>
+        <head>
+            <style>
+                body { color: red; }
+            </style>
+        </head>
+        <body>
+            <script>
+                console.log("this should not appear");
+            </script>
+            <p>This is the real recipe text.</p>
+        </body>
+        </html>
+        """
+        soup = BeautifulSoup(html, "html.parser")
+        result = strip_to_text(soup)
+
+        self.assertIn("This is the real recipe text.", result)
+        self.assertNotIn("console.log", result)
+        self.assertNotIn("color: red", result)
+
+    def test_reduce_returns_jsonld_when_present(self):
+        html = """
+        <html><head>
+            <script type="application/ld+json">
+                {"@type": "Recipe", "name": "Test Recipe"}
+            </script>
+        </head></html>
+        """
+        result = reduce(html)
+
+        self.assertIn("Test Recipe", result)
+
+    def test_reduce_falls_back_to_stripped_text_when_absent(self):
+        html = """
+        <html>
+        <body>
+            <script>
+                console.log("this should not appear");
+            </script>
+            <p>Test Recipe</p>
+        </body>
+        </html>
+        """
+
+        result = reduce(html)
+
+        self.assertIn("Test Recipe", result)
+        self.assertNotIn("console.log", result)
+
+
+class GeminiExtractorTests(TestCase):
+    @patch("input.services.llm_extractor.genai.Client") # use MagicMock, not really calling Gemini
+    def test_gemini_extract_returns_recipe(self, mock_client_cls):
+        fake_recipe = Recipe(title="T", ingredients=["a"], instructions="do it")
+        mock_response = MagicMock(parsed=fake_recipe)
+
+        mock_client = mock_client_cls.return_value.__enter__.return_value
+        mock_client.models.generate_content.return_value = mock_response
+
+        result = gemini_extract(text="page text", prompt="p", api_key="fake-key", model="fake-model")
+
+        self.assertEqual(result, fake_recipe)
+
+    @patch("input.services.llm_extractor.genai.Client")
+    def test_gemini_extract_raises_on_none_parsed(self, mock_client_cls):
+        mock_response = MagicMock(parsed=None)
+        mock_client = mock_client_cls.return_value.__enter__.return_value
+        mock_client.models.generate_content.return_value = mock_response
+
+        with self.assertRaises(ExtractionError):
+            # Gemini "succeeded" but gave nothing parseable → code raises ExtractionError
+            gemini_extract(text="t", prompt="p", api_key="k", model="m")
+
+    @patch("input.services.llm_extractor.genai.Client")
+    def test_gemini_extract_wraps_sdk_exception(self, mock_client_cls):
+        mock_client = mock_client_cls.return_value.__enter__.return_value
+        mock_client.models.generate_content.side_effect = RuntimeError("network down")
+
+        with self.assertRaises(ExtractionError):
+            # Checks: raw SDK exception gets caught and re-raised as ExtractionError, 
+            # not leaked up as-is.
+            gemini_extract(text="t", prompt="p", api_key="k", model="m")
+
+
+class GetExtractorTests(TestCase):
+    def test_fake_provider_returns_fake_extract(self):
+        with patch.dict(os.environ, {"LLM_PROVIDER": "fake"}):
+            self.assertIs(get_extractor(), fake_extract)
+
+    def test_unknown_provider_raises(self):
+        with patch.dict(os.environ, {"LLM_PROVIDER": "nonsense"}):
+            with self.assertRaises(ValueError):
+                get_extractor()
+
+    def test_gemini_provider_without_key_raises(self):
+        with patch.dict(os.environ, {"LLM_PROVIDER": "gemini", "GEMINI_API_KEY": ""}):
+            with self.assertRaises(ValueError):
+                get_extractor()
+
+    @patch("input.services.llm_extractor.genai.Client")
+    def test_gemini_provider_with_key_returns_bound_extractor(self, mock_client_cls):
+        fake_recipe = Recipe(title="T", ingredients=["a"], instructions="do it")
+        mock_client = mock_client_cls.return_value.__enter__.return_value
+        mock_client.models.generate_content.return_value = MagicMock(parsed=fake_recipe)
+
+        with patch.dict(os.environ, {"LLM_PROVIDER": "gemini", "GEMINI_API_KEY": "real-key"}):
+            extractor = get_extractor()
+            result = extractor(text="page text")
+
+        self.assertEqual(result, fake_recipe)
