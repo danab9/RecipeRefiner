@@ -6,7 +6,7 @@ from google.genai import types
 
 from .schemas import Recipe
 
-DEFAULT_GEMINI_MODEL = "gemini-2.5-flash"
+DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
 EXTRACTION_PROMPT = (
     "Extract the recipe title, ingredients list, and instructions from the "
     "following page text. Return only the structured recipe data."
